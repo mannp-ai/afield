@@ -1,51 +1,81 @@
+<div align="center">
+
 # Afield
 
-**Take the long way.** Say where you are headed, whether you are walking or cycling, and how long you have. Afield offers the direct route, a longer one and a sidequest past places mapped nearby, then ends the outing with a few questions for your own notebook.
+**Take the long way.**
 
-No accounts, database, analytics or saved history. Everything lives in the open tab.
+A small web app that turns an ordinary journey into a little adventure.<br>
+No account. No tracking. No paid APIs. No key needed to run it.
 
-## Run it
+[![Checks](https://github.com/mannp-ai/afield/actions/workflows/ci.yml/badge.svg)](https://github.com/mannp-ai/afield/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/code-MIT-94492c)](LICENSE)
+![Next.js](https://img.shields.io/badge/Next.js-16-292820)
+![Cost](https://img.shields.io/badge/running%20cost-%E2%82%B90-79836a)
 
-Needs Node 22.18 or newer.
+[Try it locally](#try-it-in-a-minute) · [Take something from it](#take-something-from-it) · [How routes are chosen](#how-routes-are-chosen) · [Contribute](CONTRIBUTING.md)
+
+<img src="docs/landing.jpg" alt="Afield's first screen: 'Got somewhere to be? Or just somewhere to go?' above a drawing of someone resting under a fig tree with a paper map." width="860">
+
+</div>
+
+## Why
+
+Navigation apps are very good at getting you there quickly, and that is all they try to do. Afield asks a different question: **what if the way there was the point?**
+
+Tell it where you are headed, whether you are walking or cycling, and how long you have. Then put your phone away.
+
+## What happens on an outing
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/routes.jpg" alt="A map with three routes: the usual in 24 minutes, the long way in 44 and the sidequest in 35."></td>
+    <td width="33%" valign="top"><img src="docs/pocket.jpg" alt="A quiet screen reading 'Put me away', with one thing to look for."></td>
+    <td width="33%" valign="top"><img src="docs/reflect.jpg" alt="Three reflection questions after the walk."></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Pick your way.</b> The usual, the long way, or a sidequest past places mapped nearby.</td>
+    <td valign="top"><b>Put me away.</b> One small thing to look for. The map is a tap behind it when you need a turning.</td>
+    <td valign="top"><b>Look back.</b> A few questions for your own notebook. Nothing to type, nothing saved.</td>
+  </tr>
+</table>
+
+## Try it in a minute
+
+You need Node 22.18 or newer.
 
 ```bash
+git clone https://github.com/mannp-ai/afield.git
+cd afield
 npm install
-npm run dev      # http://localhost:3000
-npm run check    # types, lint, tests, production build
+npm run dev
 ```
 
-No keys or `.env` file are required. To change providers, copy [.env.example](.env.example) to `.env.local`.
+Open http://localhost:3000. No keys or `.env` file are required.
 
-## How it is put together
+### Put your own copy online, free
 
-| Part | Where | Default | Swap with |
-|---|---|---|---|
-| Map tiles (MapProvider) | `lib/providers/map.ts` | tile.openstreetmap.org via Leaflet | `NEXT_PUBLIC_TILE_URL`, `NEXT_PUBLIC_TILE_ATTRIBUTION` |
-| Routing (RoutingProvider) | `lib/providers/routing.ts` | FOSSGIS OSRM, foot and bike | `ROUTING_PROVIDER`, `OSRM_*_URL`, `ORS_API_KEY` |
-| Search (GeocodingProvider) | `lib/providers/geocoding.ts` | Nominatim | `NOMINATIM_URL` |
-| Places | `lib/providers/places.ts` | Overpass, with fallbacks | `OVERPASS_URLS` |
-| Route planning | `lib/planner.ts` | | |
-| Screens | `components/` | | |
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmannp-ai%2Fafield)
 
-The browser talks to two small Next.js routes (`/api/geocode`, `/api/plan`) and to the tile server. The routes hide keys, identify the app to map services, space out requests and cache answers in memory.
+Pick the Hobby plan and keep the detected Next.js settings. Then set `APP_USER_AGENT` to something that identifies you, for example `Afield/0.1 (+https://your-app.vercel.app)`. The free `*.vercel.app` address is enough, and its HTTPS is what lets phones share location. Please [replace the illustration](#license) in your copy.
 
-## Away from the screen
+## Take something from it
 
-Setting off opens a quiet "Put me away" page with one thing to look for; the map is one tap behind it. The reflection screen asks about that same thing first. The prompts are in [lib/questions.ts](lib/questions.ts) and, like everything else, are never saved.
+The code is MIT licensed, so lift whatever helps. These pieces stand fairly well on their own:
 
-## Motion
-
-Motion tokens and every animation live in [app/motion.css](app/motion.css), with script timings in [lib/motion.ts](lib/motion.ts). No animation library is used.
-
-- Only opacity, translate, scale, transform and SVG strokes move.
-- The first-screen illustration fades in once and then stays still.
-- The waiting line loops while a request is in flight. It shows activity, not progress.
-- Route lines are inked in by animating the stroke only; the geometry is the router's.
-- With "reduce motion" turned on, entrances become short fades and nothing else moves.
+| If you want | Look at |
+|---|---|
+| A longer or more interesting route from any routing engine, without inventing lines | [`lib/planner.ts`](lib/planner.ts): router and place finder are passed in, so it is easy to test |
+| A way to spot routes that double back on themselves | `retraced()` in [`lib/geo.ts`](lib/geo.ts) |
+| Polite use of community map servers (request spacing and a small cache) | [`lib/providers/http.ts`](lib/providers/http.ts) |
+| Swappable adapters for routing, search, places and tiles | [`lib/providers/`](lib/providers) |
+| Place search that respects a "no autocomplete" policy | [`components/PlaceField.tsx`](components/PlaceField.tsx) |
+| Calm CSS motion with a reduced-motion path and no animation library | [`app/motion.css`](app/motion.css), [`components/motion.ts`](components/motion.ts) |
+| Route lines that ink themselves in on a Leaflet map | `ActiveRoute` in [`components/MapView.tsx`](components/MapView.tsx) |
+| Prompts that make people look around | [`lib/questions.ts`](lib/questions.ts) |
 
 ## How routes are chosen
 
-All lines come from the routing engine on mapped ways. Nothing is drawn by hand.
+All lines come from a routing engine on mapped ways.
 
 - **The usual:** the router's preferred route.
 - **The long way:** a router alternative, or a route recalculated through a point off to one side. It must take at least 12% and 2 minutes longer, fit your time and not double back much.
@@ -53,48 +83,70 @@ All lines come from the routing engine on mapped ways. Nothing is drawn by hand.
 
 Afield does not claim a route is scenic, quiet or safe. If something cannot be built, it says why. Times are moving time and exclude stops.
 
-## Services, limits and cost
+## How it is put together
 
-Checked November 2026. Free services can change; check before you launch. None of the defaults needs an account or a payment method.
+Next.js (App Router), React, TypeScript, Tailwind CSS and Leaflet.
 
-| Service | Terms that matter | Attribution |
+```text
+app/          pages, styles, motion, and two small API routes
+components/   the screens: plan, choose, explore, reflect
+lib/          route planning, geometry, prompts
+lib/providers/ one adapter per outside service
+test/         planner and adapter tests
+```
+
+The browser talks to `/api/geocode`, `/api/plan` and the tile server. The API routes keep keys private, identify the app to map services, space out requests and cache answers in memory.
+
+| Part | Default | Swap with |
 |---|---|---|
-| [OSM tiles](https://operations.osmfoundation.org/policies/tiles/) | Best effort, no guarantee, may block heavy use. No prefetching or offline download. Needs a `Referer`. | On the map |
-| [FOSSGIS OSRM](https://routing.openstreetmap.de/about.html) | At most 1 request per second, no heavy use. One plan makes several requests. | On the map, with "Fix the map" |
-| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) | At most 1 request per second for the whole app. No autocomplete. Cache results. | Under search results |
-| [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) | Shared, often overloaded. Main instance guideline: under 10,000 queries a day, far fewer for regular use. | OpenStreetMap, ODbL |
-| [openrouteservice](https://openrouteservice.org/) (optional) | Free account and key; quotas shown in your HeiGIT account. Host is now `api.heigit.org`. | On the map |
-| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Non-commercial personal use only. Monthly caps (about 1M function calls, 100 GB transfer); features pause if exceeded. | |
+| Map tiles | tile.openstreetmap.org | `NEXT_PUBLIC_TILE_URL`, `NEXT_PUBLIC_TILE_ATTRIBUTION` |
+| Routing | FOSSGIS OSRM, foot and bike | `ROUTING_PROVIDER`, `OSRM_FOOT_URL`, `OSRM_BIKE_URL`, `ORS_API_KEY` |
+| Search | Nominatim | `NOMINATIM_URL` |
+| Places | Overpass, with fallbacks | `OVERPASS_URLS` |
+
+To change providers, copy [.env.example](.env.example) to `.env.local`. Run `npm run check` for types, lint, tests and a production build.
+
+## Free services, and their limits
+
+Checked November 2026. Free services can change, so check before you launch. None of the defaults needs an account or a payment method.
+
+| Service | Terms that matter |
+|---|---|
+| [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | Best effort, may block heavy use. No prefetching or offline download. Needs a `Referer`. |
+| [FOSSGIS OSRM](https://routing.openstreetmap.de/about.html) | At most 1 request per second, no heavy use. One plan makes several requests. |
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) | At most 1 request per second for the whole app. No autocomplete. |
+| [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) | Shared and often busy. |
+| [openrouteservice](https://openrouteservice.org/) (optional) | Free account and key, with quotas. |
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Non-commercial personal use only, with monthly caps. |
 
 `maps.mail.ru`, one of the Overpass fallbacks, is run by VK in Russia. Remove it from `OVERPASS_URLS` if you would rather not send route areas there.
 
-**This setup suits a small, personal, non-commercial project.** The one-per-second spacing and the cache are held per server instance. If Vercel runs several instances, or the app gets popular, the combined traffic can break the community limits and get you blocked. Before that happens, move to a keyed or self-hosted provider.
-
-## Deploy to Vercel (free)
-
-1. Push this folder to a GitHub repository.
-2. In Vercel, choose **Add New → Project**, import it and keep the detected Next.js settings. Pick the Hobby plan.
-3. Set `APP_USER_AGENT` to something that identifies you, for example `Afield/0.1 (+https://your-app.vercel.app)`.
-4. Deploy. The free `*.vercel.app` address is enough, and its HTTPS is what lets phones share location.
-
-For openrouteservice, also set `ROUTING_PROVIDER=openrouteservice` and `ORS_API_KEY`.
+**This setup suits a small, personal, non-commercial project.** Request spacing and caching are held per server instance, so a popular deployment could exceed community limits and be blocked. Move to a keyed or self-hosted provider before that.
 
 ## Privacy
 
-- Afield writes nothing to cookies, local storage or a database.
-- Search text and route points are sent by POST to this app's server, then to the map services above, which keep their own logs.
+- Nothing is written to cookies, local storage or a database.
+- Search text and route points go by POST to the app's server, then to the map services above, which keep their own logs.
 - The server caches answers in memory for up to 24 hours (search), 1 hour (places) and 10 minutes (routes). It does not log queries or coordinates.
 - The tile server sees which map areas your browser loads.
-- Fonts are downloaded at build time and served from your own site.
 
-## Known limitations
+## Honest status
 
-- Not turn-by-turn navigation. No voice, rerouting or off-route warnings.
-- Your position updates only while the page is on screen. There is no background tracking.
-- Reloading, swiping back or the phone discarding the tab ends the session.
+This is an early personal project with no public demo yet.
+
+- Not turn-by-turn navigation: no voice, rerouting or off-route warnings.
+- Your position updates only while the page is on screen.
+- Reloading, swiping back or the phone discarding the tab ends the outing.
 - Place coverage depends on what volunteers have mapped. Opening hours and access are not checked.
-- "Independent cafés" means cafés with no chain brand recorded in OpenStreetMap.
 - Straight-line distance is limited to 8 km walking and 20 km cycling.
-- Planning usually takes 5 to 15 seconds and can take longer when place servers are busy.
+- It has not been tested on a real iPhone or Safari.
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+Ideas next: a loop for when you have nowhere in particular to be. [Contributions are welcome](CONTRIBUTING.md).
+
+## License
+
+Code is [MIT](LICENSE) © 2026 mannp-ai.
+
+**The illustration (`public/slow-street.webp`) and the screenshots showing it are not covered by that license.** Please use your own artwork in your copy.
+
+Map data in the app and screenshots © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.

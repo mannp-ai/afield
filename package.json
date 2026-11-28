@@ -1,6 +1,12 @@
 {
   "name": "afield",
   "version": "0.1.0",
+  "description": "Take the long way: sidequest walking and cycling routes. No account, no paid APIs.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mannp-ai/afield.git"
+  },
   "private": true,
   "type": "module",
   "engines": {
