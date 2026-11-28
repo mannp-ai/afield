@@ -4,6 +4,8 @@
 
 **Take the long way.**
 
+### [Try it live → afield-kappa.vercel.app](https://afield-kappa.vercel.app)
+
 A small web app that turns an ordinary journey into a little adventure.<br>
 No account. No tracking. No paid APIs. No key needed to run it.
 
@@ -12,7 +14,7 @@ No account. No tracking. No paid APIs. No key needed to run it.
 ![Next.js](https://img.shields.io/badge/Next.js-16-292820)
 ![Cost](https://img.shields.io/badge/running%20cost-%E2%82%B90-79836a)
 
-[Try it locally](#try-it-in-a-minute) · [Take something from it](#take-something-from-it) · [How routes are chosen](#how-routes-are-chosen) · [Contribute](CONTRIBUTING.md)
+[Live demo](https://afield-kappa.vercel.app) · [Run it](#try-it-in-a-minute) · [Take something from it](#take-something-from-it) · [How routes are chosen](#how-routes-are-chosen) · [Contribute](CONTRIBUTING.md)
 
 <img src="docs/landing.jpg" alt="Afield's first screen: 'Got somewhere to be? Or just somewhere to go?' above a drawing of someone resting under a fig tree with a paper map." width="860">
 
@@ -132,7 +134,9 @@ Checked November 2026. Free services can change, so check before you launch. Non
 
 ## Honest status
 
-This is an early personal project with no public demo yet.
+This is an early personal project. The [live demo](https://afield-kappa.vercel.app) runs on free community services, so it can be slow.
+
+- The free place servers sometimes fail to answer. When that happens there is no sidequest route; try again in a minute.
 
 - Not turn-by-turn navigation: no voice, rerouting or off-route warnings.
 - Your position updates only while the page is on screen.
