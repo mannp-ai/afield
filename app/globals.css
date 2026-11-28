@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f3eee3;
+  --color-ink: #292820;
+  --color-terracotta: #b96f50;
+  --color-moss: #79836a;
+  --color-sand: #d9cebc;
+  --color-graphite: #77766d;
+  /* darker cuts of the brand colours, for text and buttons that must pass contrast */
+  --color-rust: #94492c;
+  --color-pencil: #59584f;
+  --font-serif: var(--font-instrument), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Bradley Hand", cursive;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* paper grain */
+.paper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .15 0 0 0 0 .12 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-rust);
+  outline-offset: 3px;
+}
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 px-5 text-[0.95rem] font-medium transition-[translate,scale,background-color,border-color,color] duration-150 disabled:cursor-default disabled:opacity-60;
+  /* slightly uneven corners, like a stamped label */
+  border-radius: 3px 7px 4px 6px;
+}
+@utility btn-main {
+  @apply btn bg-rust text-paper hover:bg-ink;
+}
+@utility btn-quiet {
+  @apply btn border border-ink/40 hover:border-ink hover:bg-sand/40;
+}
+
+@layer components {
+  .link {
+    @apply cursor-pointer underline decoration-terracotta decoration-2 underline-offset-4 hover:text-rust;
+  }
+  /* a ruled notebook line */
+  .field {
+    @apply min-h-12 w-full min-w-0 border-b border-ink/40 bg-transparent text-[1.05rem] placeholder:text-pencil/80 focus:border-rust;
+  }
+  /* radio and checkbox choices */
+  .choice {
+    @apply relative inline-flex min-h-11 cursor-pointer items-center border border-transparent px-3.5 hover:bg-sand/50;
+  }
+  .choice input {
+    @apply absolute inset-0 cursor-pointer opacity-0;
+  }
+  .choice:has(input:checked) {
+    @apply border-ink bg-sand/60;
+    border-radius: 3px 7px 4px 6px;
+  }
+  .choice:has(input:focus-visible) {
+    outline: 2px solid var(--color-rust);
+    outline-offset: 2px;
+  }
+}
+
+.safe-x {
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+}
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Leaflet: keep the map conventional, only tidy the controls */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e8e4da;
+}
+.leaflet-bar a {
+  width: 40px !important;
+  height: 40px !important;
+  line-height: 40px !important;
+  color: var(--color-ink) !important;
+}
+.pin {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
