@@ -3,8 +3,15 @@
 import { useState, type CSSProperties } from "react";
 import { pickQuestions, type Lookout } from "@/lib/questions";
 import { order } from "./Hero";
+import Postcard, { type Outing } from "./Postcard";
 
-export default function Reflect({ lookout, onAgain }: { lookout: Lookout | null; onAgain: () => void }) {
+interface Props {
+  lookout: Lookout | null;
+  outing: Outing;
+  onAgain: () => void;
+}
+
+export default function Reflect({ lookout, outing, onAgain }: Props) {
   // the thing they set out to look for comes back first
   const [questions] = useState(() => (lookout ? [lookout.ask, ...pickQuestions(2)] : pickQuestions(3)));
   return (
@@ -27,7 +34,13 @@ export default function Reflect({ lookout, onAgain }: { lookout: Lookout | null;
       </svg>
       <p className="rise mt-3 font-hand text-3xl text-rust" style={order(9)}>That’s your sidequest for today.</p>
 
-      <button type="button" style={order(8)} className="rise btn-quiet mt-auto mb-6 w-full" onClick={onAgain}>
+      {lookout && (
+        <div className="rise" style={order(9)}>
+          <Postcard lookout={lookout} outing={outing} />
+        </div>
+      )}
+
+      <button type="button" style={order(8)} className="rise btn-quiet mt-auto mb-6 w-full shrink-0" onClick={onAgain}>
         Start another sidequest
       </button>
     </main>

@@ -66,7 +66,7 @@ export default function Results({ plan, selected, onSelect, onBack, onStart }: P
                     <span className="chosen-name font-serif text-2xl leading-tight">
                       {ROUTE_NAMES[r.kind]}
                     </span>
-                    <span className="block text-sm text-pencil">{ABOUT[r.kind]}</span>
+                    <span className="block text-sm text-pencil">{r.wander ? "A longer way, no listed places." : ABOUT[r.kind]}</span>
                   </span>
                   <span className="text-right tabular-nums">
                     <span className="block font-medium">{mins(r.duration)}</span>
@@ -82,6 +82,11 @@ export default function Results({ plan, selected, onSelect, onBack, onStart }: P
                   <div className="rise pb-2 pl-[46px]">
                     {r.places.length > 0 && <p className="text-sm text-pencil">Passes close by:</p>}
                     <PlaceList route={r} />
+                    {r.wander === "thin-map" && (
+                      <a className="link mt-1 inline-flex min-h-11 items-center text-sm" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">
+                        Know a spot here? Add it to the map
+                      </a>
+                    )}
                   </div>
                 )}
               </div>

@@ -32,6 +32,8 @@ export type RouteKind = "usual" | "long" | "sidequest";
 export interface RouteOption extends Path {
   kind: RouteKind;
   places: Place[]; // verified to lie close to the geometry
+  // a sidequest with no listed places: a longer way only, and why
+  wander?: "no-data" | "thin-map";
 }
 
 export const ROUTE_NAMES: Record<RouteKind, string> = {

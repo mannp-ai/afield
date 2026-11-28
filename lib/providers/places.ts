@@ -8,48 +8,51 @@ type Tags = Record<string, string>;
 
 const HISTORIC = "building|monument|memorial|castle|fort|temple|church|city_gate|tomb";
 
-/** Each interest: the Overpass filters that fetch it, and the matching test on returned tags. */
-const RULES: Record<Interest, { select: string[]; match: (t: Tags) => boolean }> = {
-  architecture: {
-    select: [`["historic"~"^(${HISTORIC})$"]`],
-    match: (t) => new RegExp(`^(${HISTORIC})$`).test(t.historic ?? ""),
-  },
-  nature: {
-    select: ['["leisure"~"^(park|garden|nature_reserve)$"]', '["natural"="water"]'],
-    match: (t) => /^(park|garden|nature_reserve)$/.test(t.leisure ?? "") || t.natural === "water",
-  },
-  cafes: {
-    // "independent" = no chain brand recorded in OpenStreetMap
-    select: ['["amenity"="cafe"][!"brand"][!"brand:wikidata"]'],
-    match: (t) => t.amenity === "cafe" && !t.brand && !t["brand:wikidata"],
-  },
-  books: { select: ['["shop"="books"]'], match: (t) => t.shop === "books" },
-  art: {
-    select: ['["tourism"~"^(artwork|gallery)$"]'],
-    match: (t) => /^(artwork|gallery)$/.test(t.tourism ?? ""),
-  },
-  streets: {
-    select: ['["highway"~"^(pedestrian|living_street)$"]'],
-    match: (t) => /^(pedestrian|living_street)$/.test(t.highway ?? ""),
-  },
-  culture: {
-    select: ['["tourism"="museum"]', '["amenity"~"^(theatre|arts_centre|marketplace|library)$"]'],
-    match: (t) => t.tourism === "museum" || /^(theatre|arts_centre|marketplace|library)$/.test(t.amenity ?? ""),
-  },
-  pause: {
-    select: ['["leisure"="garden"]', '["amenity"="library"]'],
-    match: (t) => t.leisure === "garden" || t.amenity === "library",
-  },
+/** Which returned tags count towards each interest a person can choose. */
+const MATCHES: Record<Interest, (t: Tags) => boolean> = {
+  architecture: (t) => new RegExp(`^(${HISTORIC})$`).test(t.historic ?? ""),
+  nature: (t) => /^(park|garden|nature_reserve)$/.test(t.leisure ?? "") || t.natural === "water",
+  // "independent" = no chain brand recorded in OpenStreetMap
+  cafes: (t) => t.amenity === "cafe" && !isChain(t),
+  books: (t) => t.shop === "books",
+  art: (t) => /^(artwork|gallery)$/.test(t.tourism ?? ""),
+  streets: (t) => /^(pedestrian|living_street)$/.test(t.highway ?? ""),
+  culture: (t) => t.tourism === "museum" || /^(theatre|arts_centre|marketplace|library)$/.test(t.amenity ?? ""),
+  pause: (t) => t.leisure === "garden" || t.amenity === "library",
 };
-const ALL = Object.keys(RULES) as Interest[];
+const ALL = Object.keys(MATCHES) as Interest[];
+
+const isChain = (t: Tags) => Boolean(t.brand || t["brand:wikidata"]);
+
+/**
+ * Ordinary things worth walking past. They match no particular interest, but they are what most
+ * neighbourhoods actually have mapped, so a sidequest is still possible where the rest is thin.
+ */
+function isEveryday(t: Tags): boolean {
+  if (/^(place_of_worship|fountain)$/.test(t.amenity ?? "")) return true;
+  if (t.amenity === "ice_cream" || /^(bakery|confectionery)$/.test(t.shop ?? "")) return !isChain(t);
+  return t.leisure === "playground" || t.natural === "tree" || /^(attraction|viewpoint)$/.test(t.tourism ?? "") || Boolean(t.historic);
+}
+
+/** One query shape for everyone: preferences are applied afterwards, so nothing needs asking twice. */
+const SELECTORS = [
+  '["historic"]',
+  '["leisure"~"^(park|garden|nature_reserve|playground)$"]',
+  '["natural"~"^(water|tree)$"]',
+  '["shop"~"^(books|bakery|confectionery)$"]',
+  '["amenity"~"^(cafe|theatre|arts_centre|marketplace|library|place_of_worship|fountain|ice_cream)$"]',
+  '["tourism"~"^(artwork|gallery|museum|attraction|viewpoint)$"]',
+  '["highway"~"^(pedestrian|living_street)$"]',
+];
+
+const WORDS: Record<string, string> = { confectionery: "sweet shop", books: "bookshop", cafe: "café", ice_cream: "ice cream" };
 
 function kindOf(t: Tags): string {
-  if (t.amenity === "cafe") return "café";
-  if (t.shop === "books") return "bookshop";
   if (t.highway) return "pedestrian street";
-  if (t.natural === "water") return "water";
-  const raw = t.historic || t.tourism || t.amenity || t.leisure || "place";
-  return raw === "yes" ? "historic place" : raw.replace(/_/g, " ");
+  if (t.natural) return t.natural;
+  const raw = t.historic || t.tourism || t.amenity || t.shop || t.leisure || "place";
+  if (raw === "yes") return "historic place";
+  return WORDS[raw] ?? raw.replace(/_/g, " ");
 }
 
 type Element = { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Tags };
@@ -63,8 +66,8 @@ export function parsePlaces(elements: Element[]): Place[] {
     const point = e.center ?? (e.lat !== undefined ? { lat: e.lat, lon: e.lon! } : undefined);
     if (!name || !point || seen.has(name)) continue;
     if (t.access === "private" || t.access === "no") continue;
-    const interests = ALL.filter((i) => RULES[i].match(t));
-    if (!interests.length) continue;
+    const interests = ALL.filter((i) => MATCHES[i](t));
+    if (!interests.length && !isEveryday(t)) continue;
     seen.add(name);
     places.push({ id: `${e.type}/${e.id}`, name, kind: kindOf(t), at: [point.lat, point.lon], interests });
   }
@@ -92,10 +95,9 @@ function boxes(line: LatLon[], radius: number): string[] {
     });
 }
 
-export function buildQuery(line: LatLon[], radius: number, interests: Interest[]): string {
-  const selectors = [...new Set((interests.length ? interests : ALL).flatMap((i) => RULES[i].select))];
-  const statements = boxes(line, radius).flatMap((box) => selectors.map((s) => `nwr${s}["name"](${box});`));
-  return `[out:json][timeout:8];(${statements.join("")});out center 600;`;
+export function buildQuery(line: LatLon[], radius: number): string {
+  const statements = boxes(line, radius).flatMap((box) => SELECTORS.map((s) => `nwr${s}["name"](${box});`));
+  return `[out:json][timeout:8];(${statements.join("")});out center 800;`;
 }
 
 const DEFAULTS = [
@@ -107,8 +109,8 @@ const wait = throttle(1100, 10);
 const cache = memo<Place[]>(60 * 60_000, 100);
 let preferred = 0; // last endpoint that worked, so a dead one is not retried on every request
 
-export const overpass: PlaceFinder = (line, radius, interests) => {
-  const query = buildQuery(line, radius, interests);
+export const overpass: PlaceFinder = (line, radius) => {
+  const query = buildQuery(line, radius);
   return cache(`${radius}:${line.join(";")}:${query}`, async () => {
     const urls = process.env.OVERPASS_URLS?.split(",").map((s) => s.trim()).filter(Boolean) ?? DEFAULTS;
     for (let n = 0; n < urls.length; n++) {

@@ -7,6 +7,7 @@ import type { Plan, RouteKind } from "@/lib/types";
 import Explore, { usePosition } from "./Explore";
 import type { Position } from "./MapView";
 import Pocket from "./Pocket";
+import type { Outing } from "./Postcard";
 import Reflect from "./Reflect";
 import Results from "./Results";
 import Setup, { type Choices } from "./Setup";
@@ -31,6 +32,9 @@ export default function Afield() {
   const [problem, setProblem] = useState("");
   const [lookout, setLookout] = useState<Lookout | null>(null);
   const request = useRef<AbortController | null>(null);
+  // memory only: when they set off, and what the postcard needs
+  const setOffAt = useRef(0);
+  const [outing, setOuting] = useState<Outing | null>(null);
 
   // move focus and scroll to the top of each new stage
   const first = useRef(true);
@@ -75,6 +79,7 @@ export default function Afield() {
       }
       const found = body as Plan;
       setPlan(found);
+      setOffAt.current = 0;
       setSelected(found.routes[found.routes.length - 1].kind);
       setStage("routes");
     } catch {
@@ -90,10 +95,11 @@ export default function Afield() {
     return <Setup choices={choices} onChange={change} onSubmit={findRoutes} busy={busy} problem={problem} />;
   }
 
-  if (stage === "reflect") {
+  if (stage === "reflect" && outing) {
     return (
       <Reflect
         lookout={lookout}
+        outing={outing}
         onAgain={() => {
           setLookout(null);
           setChoices(BLANK);
@@ -111,7 +117,18 @@ export default function Afield() {
       selected={selected}
       exploring={stage === "explore"}
       onSelect={setSelected}
-      onStage={setStage}
+      onStage={(next) => {
+        if (next === "explore") setOffAt.current ||= Date.now();
+        if (next === "reflect") {
+          const route = plan.routes.find((r) => r.kind === selected) ?? plan.routes[0];
+          setOuting({
+            route: route.geometry,
+            mode: choices.mode,
+            minutes: Math.round((Date.now() - setOffAt.current) / 60_000),
+          });
+        }
+        setStage(next);
+      }}
       lookout={lookout}
       onLookout={setLookout}
     />

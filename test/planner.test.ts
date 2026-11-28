@@ -36,15 +36,52 @@ test("walking and cycling both plan", async () => {
 test("no spare time means only the direct route, with a reason", async () => {
   const plan = await buildPlan({ ...req, minutes: 15 }, fakeRouter, finds([cafe]));
   assert.equal(plan.routes.length, 1);
-  assert.match(plan.notes[0], /no room to wander/);
+  assert.match(plan.notes[0], /no room to wander.*Choose 30 minutes or more/);
 });
 
-test("no places data means no sidequest, and says so", async () => {
+test("no places data still gives a sidequest, labelled as a wander", async () => {
   const plan = await buildPlan(req, fakeRouter, async () => {
     throw new Error("down");
   });
-  assert.ok(!plan.routes.some((r) => r.kind === "sidequest"));
-  assert.ok(plan.notes.some((n) => /Place data is unavailable/.test(n)));
+  const quest = plan.routes.find((r) => r.kind === "sidequest")!;
+  assert.equal(quest.wander, "no-data");
+  assert.deepEqual(quest.places, []);
+  assert.ok(plan.notes.some((n) => /did not arrive/.test(n)));
+});
+
+test("an unmapped neighbourhood still gets a sidequest", async () => {
+  const plan = await buildPlan(req, fakeRouter, finds([]));
+  assert.equal(plan.routes.find((r) => r.kind === "sidequest")?.wander, "thin-map");
+});
+
+test("where every detour doubles back a little, one is still offered", async () => {
+  // every route through a side point returns the same way for a third of its length
+  const spurs: Router = async (points, alt) => {
+    if (points.length === 2) return fakeRouter(points, alt);
+    const [a, mid, b] = points;
+    const there: LatLon = [(a[0] + mid[0]) / 2, (a[1] + mid[1]) / 2];
+    const line = [a, there, mid, there, b];
+    const d = line.slice(1).reduce((sum, p, i) => sum + distance(line[i], p), 0);
+    return [{ geometry: line, distance: d, duration: d / 1.25 }];
+  };
+  const plan = await buildPlan({ ...req, minutes: 60 }, spurs, finds([]));
+  assert.ok(plan.routes.some((r) => r.kind === "sidequest"));
+});
+
+test("says so when nothing picked is nearby", async () => {
+  const temple: Place = { id: "node/9", name: "Test temple", kind: "place of worship", at: cafe.at, interests: [] };
+  const plan = await buildPlan({ ...req, interests: ["books"] }, fakeRouter, finds([temple]));
+  assert.equal(plan.routes.find((r) => r.kind === "sidequest")?.places[0].name, "Test temple");
+  assert.ok(plan.notes.some((n) => /Nothing you picked/.test(n)));
+});
+
+test("everyday places count, chain bakeries do not", () => {
+  const places = parsePlaces([
+    { type: "node", id: 1, lat: 1, lon: 1, tags: { amenity: "place_of_worship", name: "Temple" } },
+    { type: "node", id: 2, lat: 1, lon: 1, tags: { shop: "confectionery", name: "Sweets" } },
+    { type: "node", id: 3, lat: 1, lon: 1, tags: { shop: "bakery", name: "Chain", brand: "X" } },
+  ]);
+  assert.deepEqual(places.map((p) => p.kind), ["place of worship", "sweet shop"]);
 });
 
 test("a router that fails on the first call fails the plan", async () => {
@@ -86,7 +123,7 @@ test("places: unnamed, private and chain cafés are handled", () => {
     { type: "way", id: 4, center: { lat: 1, lon: 1 }, tags: { leisure: "garden", name: "Closed", access: "private" } },
   ]);
   assert.deepEqual(places.map((p) => p.name), ["Own"]);
-  assert.match(buildQuery([A, B], 200, ["books"]), /\["shop"="books"\]\["name"\]\(12\.96820,77\.5881\d,12\.97180,/);
+  assert.match(buildQuery([A, B], 200), /place_of_worship[^\]]*\]\["name"\]\(12\.96820,77\.5881\d,12\.97180,/);
 });
 
 test("openrouteservice without a key reports a missing key and makes no request", async () => {

@@ -41,6 +41,10 @@ Tell it where you are headed, whether you are walking or cycling, and how long y
   </tr>
 </table>
 
+### A postcard, if you want one
+
+At the end you can make a postcard of what you went looking for, and save or share it. It is drawn in your browser and never uploaded. The optional line is the shape of your way, turned around, with everything within 150 m of both ends left out.
+
 ## Try it in a minute
 
 You need Node 22.18 or newer.
@@ -73,6 +77,7 @@ The code is MIT licensed, so lift whatever helps. These pieces stand fairly well
 | Place search that respects a "no autocomplete" policy | [`components/PlaceField.tsx`](components/PlaceField.tsx) |
 | Calm CSS motion with a reduced-motion path and no animation library | [`app/motion.css`](app/motion.css), [`components/motion.ts`](components/motion.ts) |
 | Route lines that ink themselves in on a Leaflet map | `ActiveRoute` in [`components/MapView.tsx`](components/MapView.tsx) |
+| A share card drawn on the device that hides where a route began and ended | [`lib/postcard.ts`](lib/postcard.ts), [`components/Postcard.tsx`](components/Postcard.tsx) |
 | Prompts that make people look around | [`lib/questions.ts`](lib/questions.ts) |
 
 ## How routes are chosen
@@ -81,7 +86,8 @@ All lines come from a routing engine on mapped ways.
 
 - **The usual:** the router's preferred route.
 - **The long way:** a router alternative, or a route recalculated through a point off to one side. It must take at least 12% and 2 minutes longer, fit your time and not double back much.
-- **The sidequest:** routed through up to three named OpenStreetMap places. A place is listed only if the final line passes within 60 m of it.
+- **The sidequest:** routed through up to three named OpenStreetMap places, preferring what you picked and falling back to everyday ones such as places of worship, parks and sweet shops. A place is listed only if the final line passes within 60 m of it.
+- **When no places can be used** (thin map data or a busy server), the sidequest is a *wander*: a longer way and one thing to look for, labelled as having no listed places.
 
 Afield does not claim a route is scenic, quiet or safe. If something cannot be built, it says why. Times are moving time and exclude stops.
 
